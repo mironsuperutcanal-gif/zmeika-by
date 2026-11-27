@@ -3,7 +3,7 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'public/app.js'
 const apiSource=source.slice(source.indexOf('async function api('),source.indexOf('\nfunction expireSession'));
 function client(protocol,fetch,expireSession=()=>{}){const context=vm.createContext({location:{protocol},fetch,API_BASE:'',token:'test',AbortSignal,expireSession});return vm.runInContext(apiSource+';api',context)}
 test('opening HTML directly explains how to start the server',async()=>{await assert.rejects(client('file:',()=>assert.fail('must not fetch'))('register',{}),/START.bat/)});
-test('network failure explains startup instead of Failed to fetch',async()=>{await assert.rejects(client('http:',async()=>{throw Error('Failed to fetch')})('register',{}),/Сервер недоступен/)});
+test('network failure explains startup instead of Failed to fetch',async()=>{await assert.rejects(client('http:',async()=>{throw Error('Failed to fetch')})('register',{}),/сервер недоступен/)});
 test('wrong preview server returns useful diagnostic',async()=>{await assert.rejects(client('http:',async()=>({json:async()=>{throw Error('HTML')}}))('leaderboard'),/По этому адресу нет сервера игры/)});
 test('account validation errors are preserved',async()=>{await assert.rejects(client('http:',async()=>({ok:false,json:async()=>({error:'Этот ник уже занят'})}))('register',{}),/Этот ник уже занят/)});
 test('expired purchase session clears stale profile',async()=>{let expired=false;await assert.rejects(client('http:',async()=>({status:401,ok:false,json:async()=>({error:'Войдите в аккаунт'})}),()=>{expired=true})('skin',{skin:'cyan'}),/Сессия завершена/);assert.equal(expired,true)});

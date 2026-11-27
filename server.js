@@ -11,7 +11,7 @@ const safe=u=>({name:u.name,coins:u.coins,best:u.best,games:u.games,owned:u.owne
 function json(res,status,value){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(value))}
 function auth(req){const s=sessions.get((req.headers.authorization||'').replace('Bearer ',''));return s&&s.expires>Date.now()?users[s.key]:null}
 const prices={mint:0,cyan:80,rose:120,gold:200,lavender:150,fire:250};
-const allowedOrigins=new Set((process.env.PUBLIC_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean));
+const allowedOrigins=new Set((process.env.PUBLIC_ORIGINS||'https://mironsuperutcanal-gif.github.io').split(',').map(x=>x.trim()).filter(Boolean));
 const server=http.createServer(async(req,res)=>{try{
  const origin=req.headers.origin;
  if(origin){const same=origin==='http://'+req.headers.host||origin==='https://'+req.headers.host;if(!same&&!allowedOrigins.has(origin))return json(res,403,{error:'Этот адрес сайта не разрешён сервером'});res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type');res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');}

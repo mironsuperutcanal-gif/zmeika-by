@@ -12,7 +12,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   publish:
-    if: ${{ vars.API_BASE_URL != '' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -24,11 +23,7 @@ jobs:
           node-version: '24'
       - run: npm ci
       - run: npm test
-      - name: Configure backend
-        env:
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
-        run: |
-          node -e "const fs=require('fs');const u=new URL(process.env.API_BASE_URL);if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('API_BASE_URL must be a backend HTTPS origin');fs.writeFileSync('public/config.js','window.SNAKE_CONFIG = '+JSON.stringify({apiBase:u.origin})+';\n');fs.writeFileSync('public/.nojekyll','');"
+      - run: touch public/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
