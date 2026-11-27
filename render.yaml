@@ -1,0 +1,20 @@
+# Requires paid compute and a persistent disk. Review the price before creating.
+services:
+  - type: web
+    name: zmeika-by-server
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    disk:
+      name: snake-data
+      mountPath: /var/data/snake
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: DATA_DIR
+        value: /var/data/snake
+      - key: PUBLIC_ORIGINS
+        sync: false

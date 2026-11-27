@@ -1,0 +1,11 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(require('node:path').join(__dirname,'public/app.js'),'utf8');
+const apiSource=source.slice(source.indexOf('async function api('),source.indexOf('\nfunction expireSession'));
+function client(protocol,fetch,expireSession=()=>{}){const context=vm.createContext({location:{protocol},fetch,API_BASE:'',token:'test',AbortSignal,expireSession});return vm.runInContext(apiSource+';api',context)}
+test('opening HTML directly explains how to start the server',async()=>{await assert.rejects(client('file:',()=>assert.fail('must not fetch'))('register',{}),/START.bat/)});
+test('network failure explains startup instead of Failed to fetch',async()=>{await assert.rejects(client('http:',async()=>{throw Error('Failed to fetch')})('register',{}),/Сервер недоступен/)});
+test('wrong preview server returns useful diagnostic',async()=>{await assert.rejects(client('http:',async()=>({json:async()=>{throw Error('HTML')}}))('leaderboard'),/По этому адресу нет сервера игры/)});
+test('account validation errors are preserved',async()=>{await assert.rejects(client('http:',async()=>({ok:false,json:async()=>({error:'Этот ник уже занят'})}))('register',{}),/Этот ник уже занят/)});
+test('expired purchase session clears stale profile',async()=>{let expired=false;await assert.rejects(client('http:',async()=>({status:401,ok:false,json:async()=>({error:'Войдите в аккаунт'})}),()=>{expired=true})('skin',{skin:'cyan'}),/Сессия завершена/);assert.equal(expired,true)});
+test('wrong password does not clear another existing session',async()=>{let expired=false;await assert.rejects(client('http:',async()=>({status:401,ok:false,json:async()=>({error:'Неверный ник или пароль'})}),()=>{expired=true})('login',{}),/Неверный ник/);assert.equal(expired,false)});
+test('registration sends JSON and returns session',async()=>{let sent;const result=await client('http:',async(url,options)=>{sent={url,options};return {ok:true,json:async()=>({token:'new-session'})}})('register',{name:'Player',password:'test-only-password'});assert.equal(result.token,'new-session');assert.equal(sent.url,'/api/register');assert.equal(sent.options.method,'POST');assert.equal(JSON.parse(sent.options.body).name,'Player')});

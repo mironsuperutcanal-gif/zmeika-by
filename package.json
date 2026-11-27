@@ -1,0 +1,13 @@
+{
+  "name": "neon-snake-arena",
+  "version": "1.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "online": "node online.cjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
