@@ -1,0 +1,15 @@
+(()=>{
+ const $=id=>document.getElementById(id),read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+ let practice=read('snakePractice',{games:0,food:0,best:0,history:[]});if(!Array.isArray(practice.history))practice={games:0,food:0,best:0,history:[]};
+ const rules={classic:'Классика',zen:'Дзен',obstacles:'Лабиринт',time:'Спринт'};
+ function refresh(){for(const[id,value]of [['practiceGames',practice.games],['practiceFood',practice.food],['practiceBest',practice.best]])$(id).textContent=String(value);const goal=practice.best<100?100:practice.best<300?300:practice.best<500?500:1000;$('practiceGoal').textContent=practice.best>=1000?'Ты набрал 1000 очков! Попробуй более сложную карту.':'Следующая цель: '+goal+' очков в соло.';}
+ function history(){const host=$('historyBody');host.replaceChildren();if(!practice.history.length){host.textContent='Здесь появятся завершённые соло-попытки. Сыграй первый раунд!';return}const table=document.createElement('table');for(const item of practice.history){const tr=document.createElement('tr');for(const value of [new Date(item.at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),rules[item.variant]||item.variant,item.map,item.score+' очков']){const td=document.createElement('td');td.textContent=value;tr.append(td)}table.append(tr)}host.append(table);}
+ window.SnakeUX={record(game){practice.games++;practice.food+=game.foodEaten||0;practice.best=Math.max(practice.best,game.score);practice.history.unshift({at:Date.now(),variant:game.variant,map:game.board.label,score:game.score});practice.history=practice.history.slice(0,20);localStorage.setItem('snakePractice',JSON.stringify(practice));refresh();},connection(connected){$('quickRoom').disabled=!connected;$('join').disabled=!connected;$('message').disabled=!connected;},updateProfile(profile){$('accountStats').textContent=profile?'Матчей: '+profile.games+' · сетевой рекорд: '+profile.best+' · монет: '+profile.coins:'';}};
+ for(const id of ['sound','gridToggle','vibration']){const value=read('snakePref:'+id,null);if(typeof value==='boolean')$(id).checked=value;$(id).addEventListener('change',()=>localStorage.setItem('snakePref:'+id,JSON.stringify($(id).checked)));}
+ $('guestName').value=localStorage.getItem('snakeGuestName')||'';$('guestName').onchange=()=>localStorage.setItem('snakeGuestName',$('guestName').value.trim());
+ $('connection').onclick=()=>{$('serverPanel').open=!$('serverPanel').open;if($('serverPanel').open)$('serverAddress').focus();};
+ $('helpOpen').onclick=()=>$('helpDialog').showModal();$('historyOpen').onclick=()=>{history();$('historyDialog').showModal()};
+ document.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>$(button.dataset.close).close());
+ for(const id of ['helpDialog','historyDialog'])$(id).addEventListener('click',event=>{if(event.target===$(id)){const r=$(id).getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)$(id).close();}});
+ window.SnakeUX.connection(online);refresh();
+})();
